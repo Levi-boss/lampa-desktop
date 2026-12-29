@@ -1,7 +1,7 @@
 {
   "name": "lampa",
   "productName": "Lampa",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Приложение для просмотров фильмов и сериалов",
   "repository": {
     "type": "git",

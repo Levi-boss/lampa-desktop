@@ -66,7 +66,7 @@
         fetch(server + '/pair/redeem', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: code })
+          body: JSON.stringify({ code: code, device: { ua: navigator.userAgent, os: navigator.platform || '' } })
         }).then(function (r) { return r.json(); }).then(function (data) {
           if (!data || !data.ok) { Lampa.Noty.show('Код не підійшов або прострочений'); return; }
           var count = 0;
