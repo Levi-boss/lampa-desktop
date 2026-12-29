@@ -26,6 +26,63 @@
       Lampa.Storage.set('desktop_proxy', cfg.proxy || '', true);
       Lampa.Storage.set('desktop_lampa_autoupdate', cfg.lampaAutoUpdate !== false, true);
 
+      // --- Levi-boss fork additions -------------------------------------
+      // First launch: seed our own plugins if none are installed yet.
+      // Quality/effects stay at maximum; light mode below is opt-in only.
+      try {
+        var installed = [];
+        try { installed = JSON.parse(localStorage.getItem('plugins') || '[]'); } catch (e) {}
+        if (!Array.isArray(installed) || installed.length === 0) {
+          var ours = ['uk-fallback', 'diag', 'control', 'badge', 'backup'].map(function (name) {
+            return { name: 'UK ' + name, author: 'Levi-boss', status: 1,
+                     url: 'https://levi-boss.github.io/lampa-plugins/' + name + '.js' };
+          });
+          localStorage.setItem('plugins', JSON.stringify(ours));
+        }
+      } catch (e) {}
+
+      // Light mode: OFF by default (maximum quality/effects on first launch).
+      // When the user turns it on manually, animations/transitions/shadows go.
+      function applyLightMode() {
+        var on = !!Lampa.Storage.field('desktop_light_mode');
+        var el = document.getElementById('desktop-light-mode');
+        if (on && !el) {
+          el = document.createElement('style');
+          el.id = 'desktop-light-mode';
+          el.textContent = '*{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}';
+          document.head.appendChild(el);
+        } else if (!on && el) {
+          el.remove();
+        }
+      }
+      applyLightMode();
+
+      var SKIP_RESTORE = /(account|session|token|password|passwd|secret|auth|uk_diag_token|(_|^)(key|uid|pin)$)/i;
+      function pairDevice() {
+        var server = String(Lampa.Storage.field('desktop_pair_server') || '').trim().replace(/\/$/, '');
+        var code = String(Lampa.Storage.field('desktop_pair_code') || '').replace(/\D/g, '');
+        if (!server || !code) { Lampa.Noty.show('Впиши адресу сервера і код з Telegram-бота (/pair)'); return; }
+        Lampa.Noty.show('Підключення пристрою…');
+        fetch(server + '/pair/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (!data || !data.ok) { Lampa.Noty.show('Код не підійшов або прострочений'); return; }
+          var count = 0;
+          var storage = (data.backup && data.backup.storage) || {};
+          Object.keys(storage).forEach(function (key) {
+            if (SKIP_RESTORE.test(key)) return;
+            try { localStorage.setItem(key, storage[key]); count++; } catch (e) {}
+          });
+          try { Lampa.Storage.set('uk_diag_endpoint', server + '/log'); } catch (e) {}
+          try { Lampa.Storage.set('uk_diag_token', data.token); } catch (e) {}
+          Lampa.Noty.show('Пристрій підключено, відновлено ' + count + ' ключів. Перезапуск…');
+          setTimeout(function () { window.location.reload(); }, 1500);
+        }).catch(function () { Lampa.Noty.show('Сервер недоступний'); });
+      }
+      // --- end fork additions -------------------------------------------
+
       Lampa.SettingsApi.addComponent({
         component: 'desktop_app',
         name: 'Приложение',
@@ -102,6 +159,44 @@
         onChange: function () {
           window.api.setDesktop({ lampaAutoUpdate: !!Lampa.Storage.field('desktop_lampa_autoupdate') });
         }
+      });
+
+      Lampa.SettingsApi.addParam({
+        component: 'desktop_app',
+        param: { name: 'desktop_light_mode', type: 'trigger', 'default': false },
+        field: {
+          name: 'Легкий режим',
+          description: 'Для слабких комп\'ютерів: вимикає анімації й тіні. За замовчуванням вимкнений — максимальна якість і ефекти.'
+        },
+        onChange: function () { applyLightMode(); }
+      });
+
+      Lampa.SettingsApi.addParam({
+        component: 'desktop_app',
+        param: { name: 'desktop_pair_server', type: 'input', values: '', 'default': '', placeholder: 'http://сервер:8787' },
+        field: {
+          name: 'Сервер парування',
+          description: 'Адреса твого сервера з бекапом, напр. http://45.83.194.170:8787'
+        }
+      });
+
+      Lampa.SettingsApi.addParam({
+        component: 'desktop_app',
+        param: { name: 'desktop_pair_code', type: 'input', values: '', 'default': '', placeholder: '6 цифр з бота' },
+        field: {
+          name: 'Код підключення пристрою',
+          description: 'У Telegram-боті: /pair — код діє 10 хвилин, один раз'
+        }
+      });
+
+      Lampa.SettingsApi.addParam({
+        component: 'desktop_app',
+        param: { name: 'desktop_pair', type: 'button' },
+        field: {
+          name: 'Підключити цей пристрій',
+          description: 'Підтягне плагіни, обране й налаштування з твого сервера за кодом вище'
+        },
+        onChange: function () { pairDevice(); }
       });
 
       Lampa.SettingsApi.addParam({

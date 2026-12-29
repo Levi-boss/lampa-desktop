@@ -1,11 +1,11 @@
 {
   "name": "lampa",
   "productName": "Lampa",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Приложение для просмотров фильмов и сериалов",
   "repository": {
     "type": "git",
-    "url": "https://github.com/GideonWhite1029/lampa-desktop"
+    "url": "https://github.com/Levi-boss/lampa-desktop"
   },
   "main": "src/index.js",
   "scripts": {
