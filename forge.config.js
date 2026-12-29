@@ -137,7 +137,7 @@ module.exports = {
       name: '@electron-forge/publisher-github',
       config: {
         repository: {
-          owner: 'GideonWhite1029',
+          owner: 'Levi-boss',
           name: 'lampa-desktop'
         },
         prerelease: false,
